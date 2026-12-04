@@ -160,8 +160,8 @@ true)
 	    # to do anything further.
 	    if test -f $archlib/CORE/$libperl; then
 		rm -f preload
-		cat <<'EOT' > preload
-#! /bin/sh
+		echo "$startsh" > preload
+		cat <<'EOT' >> preload
 lib=$1
 shift
 test -r $lib && export LD_PRELOAD="$lib $LD_PRELOAD"
