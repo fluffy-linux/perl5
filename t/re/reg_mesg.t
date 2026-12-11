@@ -981,4 +981,39 @@ for my $strict ("",  "no warnings 'experimental::re_strict'; use re 'strict';") 
     }
 }
 
+# GH #23336: under "use re 'strict'" a ']' or '}' that begins a run of
+# literal characters gets no "Unescaped literal" warning, although one
+# later in the run does.
+{
+    local $::TODO = "GH #23336: no warning for a stray ']' or '}' that"
+                  . " begins a literal run";
+
+    my @stray_bracket = (
+        # ']' at the start of the pattern, after an alternation, after a
+        # group and after a bracketed character class
+        '/]/'      => 'Unescaped literal \']\' {#} m/]{#}/',
+        '/a|]/'    => 'Unescaped literal \']\' {#} m/a|]{#}/',
+        '/(?:x)]/' => 'Unescaped literal \']\' {#} m/(?:x)]{#}/',
+        '/[a]]/'   => 'Unescaped literal \']\' {#} m/[a]]{#}/',
+
+        # The same for '}'
+        '/}/'      => 'Unescaped literal \'}\' {#} m/}{#}/',
+        '/a|}/'    => 'Unescaped literal \'}\' {#} m/a|}{#}/',
+    );
+
+    for (my $i = 0; $i < @stray_bracket; $i += 2) {
+        my ($regex, $expect) = @stray_bracket[$i, $i + 1];
+        $expect = fixup_expect($expect, 1);
+
+        my @got = capture_warnings(sub {
+            eval "no warnings 'experimental::re_strict'; use re 'strict';"
+               . " $regex";
+        });
+
+        is(scalar @got, 1, "GH #23336: $regex warns once under re 'strict'");
+        like($got[0] // "", qr/^\Q$expect/,
+             "GH #23336: ... and gives the expected warning");
+    }
+}
+
 done_testing();
