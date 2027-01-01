@@ -51,18 +51,14 @@ C<IO::Zlib> provides an IO:: style interface to L<Compress::Zlib> and
 hence to gzip/zlib compressed files. It provides many of the same methods
 as the L<IO::Handle> interface.
 
-Starting from IO::Zlib version 1.02, IO::Zlib can also use an
-external F<gzip> command.  The default behaviour is to try to use
-an external F<gzip> if no C<Compress::Zlib> can be loaded, unless
-explicitly disabled by
-
-    use IO::Zlib qw(:gzip_external 0);
-
-If explicitly enabled by
+IO::Zlib can also use an external F<gzip> command, if explicitly enabled by
 
     use IO::Zlib qw(:gzip_external 1);
 
 then the external F<gzip> is used B<instead> of C<Compress::Zlib>.
+Otherwise IO::Zlib dies if C<Compress::Zlib> can't be loaded: the commands
+below give the filename to a shell, and that F<gzip> failed isn't noticed
+when a file is written.
 
 =head1 CONSTRUCTOR
 
@@ -179,9 +175,7 @@ and L<gzip_used>.
 
 =item gzip_external
 
-Undef if an external F<gzip> B<can> be used if C<Compress::Zlib> is
-not available (see L</has_Compress_Zlib>), true if an external F<gzip>
-is explicitly used, false if an external F<gzip> must not be used.
+True if an external F<gzip> is explicitly used.
 See L</gzip_used>.
 
 =item gzip_used
@@ -243,8 +237,8 @@ See L</"USING THE EXTERNAL GZIP">.
 
 =item IO::Zlib::import: no Compress::Zlib and no external gzip
 
-Given that we failed to load C<Compress::Zlib> and that the use of
- an external F<gzip> was disabled, IO::Zlib has not much chance of working.
+C<Compress::Zlib> can't be loaded, for the reason given, and the use of
+an external F<gzip> wasn't enabled.
 
 =item IO::Zlib::open: needs a filename
 
@@ -296,6 +290,7 @@ our $AUTOLOAD;
 our @ISA = qw(Tie::Handle);
 
 my $has_Compress_Zlib;
+my $no_Compress_Zlib;
 my $gzip_external;
 my $gzip_used;
 my $gzip_read_open = "gzip -dc %s |";
@@ -304,6 +299,7 @@ my $aliased;
 
 BEGIN {
     eval { require Compress::Zlib };
+    ($no_Compress_Zlib) = $@ =~ /(.*)/;
     $has_Compress_Zlib = $@ || $Compress::Zlib::VERSION < 2.000 ? 0 : 1;
 }
 
@@ -401,7 +397,7 @@ sub _alias
 {
     my $import = shift;
 
-    if ($gzip_external || (!$has_Compress_Zlib && !defined($gzip_external)))
+    if ($gzip_external)
     {
         require IO::Handle;
 
@@ -426,7 +422,7 @@ sub _alias
     }
     else
     {
-        croak "$import: no Compress::Zlib and no external gzip";
+        croak "$import: no Compress::Zlib and no external gzip ($no_Compress_Zlib)";
     }
 
     $aliased = 1;

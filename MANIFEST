@@ -1464,6 +1464,7 @@ cpan/IO-Zlib/t/getc.t			Tests for IO::Zlib
 cpan/IO-Zlib/t/getline.t		Tests for IO::Zlib
 cpan/IO-Zlib/t/import.t			Tests for IO::Zlib
 cpan/IO-Zlib/t/large.t			Tests for IO::Zlib
+cpan/IO-Zlib/t/missing.t		Tests for IO::Zlib
 cpan/IO-Zlib/t/tied.t			Tests for IO::Zlib
 cpan/IO-Zlib/t/uncomp1.t		Tests for IO::Zlib
 cpan/IO-Zlib/t/uncomp2.t		Tests for IO::Zlib
