@@ -25,6 +25,15 @@ Exporter::export_ok_tags('all');
 # TODO - allow the user to pick a set of the three formats to allow
 #        or just assume want to auto-detect any of the three formats.
 
+# (Without one of these, what it reads would pass for data that isn't compressed.)
+use IO::Uncompress::Adapter::Inflate 2.223 ;
+use IO::Uncompress::Adapter::Bunzip2 2.223 ;
+use IO::Uncompress::Bunzip2 2.223 ;
+use IO::Uncompress::Gunzip 2.223 ;
+use IO::Uncompress::Inflate 2.223 ;
+use IO::Uncompress::RawInflate 2.223 ;
+use IO::Uncompress::Unzip 2.223 ;
+
 BEGIN
 {
    local @INC = @INC;
@@ -33,8 +42,6 @@ BEGIN
    # Don't trigger any __DIE__ Hooks.
    local $SIG{__DIE__};
 
-   eval ' use IO::Uncompress::Adapter::Inflate 2.223 ;';
-   eval ' use IO::Uncompress::Adapter::Bunzip2 2.223 ;';
    eval ' use IO::Uncompress::Adapter::LZO 2.217 ;';
    eval ' use IO::Uncompress::Adapter::Lzf 2.217 ;';
    eval ' use IO::Uncompress::Adapter::UnLzma 2.217 ;';
@@ -42,12 +49,7 @@ BEGIN
    eval ' use IO::Uncompress::Adapter::UnZstd 2.217 ;';
    eval ' use IO::Uncompress::Adapter::UnLzip 2.217 ;';
 
-   eval ' use IO::Uncompress::Bunzip2 2.223 ;';
    eval ' use IO::Uncompress::UnLzop 2.217 ;';
-   eval ' use IO::Uncompress::Gunzip 2.223 ;';
-   eval ' use IO::Uncompress::Inflate 2.223 ;';
-   eval ' use IO::Uncompress::RawInflate 2.223 ;';
-   eval ' use IO::Uncompress::Unzip 2.223 ;';
    eval ' use IO::Uncompress::UnLzf 2.217 ;';
    eval ' use IO::Uncompress::UnLzma 2.217 ;';
    eval ' use IO::Uncompress::UnXz 2.217 ;';
