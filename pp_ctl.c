@@ -4644,6 +4644,16 @@ S_require_version(pTHX_ SV *sv)
 }
 
 
+/* The modules of perl that Fluffy has in packages of their own, each for the
+ * library that it is linked to: what require says when one is missing. */
+static const struct { const char *file, *package; } packaged_modules[] = {
+    { "Compress/Raw/Bzip2.pm", "perl-bzip2" },
+    { "Compress/Raw/Zlib.pm",  "perl-zlib" },
+    { "GDBM_File.pm",          "perl-gdbm" },
+    { "NDBM_File.pm",          "perl-gdbm" },
+    { "ODBM_File.pm",          "perl-gdbm" },
+};
+
 /* Handle C<require Foo::Bar>, C<require "Foo/Bar.pm"> and C<do "Foo.pm">.
  * The first form will have already been converted at compile time to
  * the second form.
@@ -5343,7 +5353,15 @@ S_require_file(pTHX_ SV *sv)
                                     sv_catpvn(msg, c, 1);
                                 }
                             }
-                            sv_catpvs(msg, " module)");
+                            sv_catpvs(msg, " module");
+                            for (i = 0; i < (I32)C_ARRAY_LENGTH(packaged_modules); i++)
+                            {
+                                if (strEQ(name, packaged_modules[i].file))
+                                    Perl_sv_catpvf(aTHX_ msg,
+                                                   ", from the package %s",
+                                                   packaged_modules[i].package);
+                            }
+                            sv_catpvs(msg, ")");
                         }
                     }
                     else if (memENDs(name, len, ".h")) {

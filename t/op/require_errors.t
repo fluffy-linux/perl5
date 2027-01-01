@@ -9,7 +9,7 @@ BEGIN {
 use strict;
 use warnings;
 
-plan(tests => 73);
+plan(tests => 75);
 
 
 # Dedupe @INC. In a future patch we /may/ refuse to process items
@@ -29,6 +29,18 @@ for my $file ($nonfile, ' ') {
 
     like $@, qr/^Can't locate $file in \@INC \(\@INC[\w ]+: \Q@INC\E\) at/,
 	"correct error message for require '$file'";
+}
+
+# A module that Fluffy has in a package of its own: the hint names it.
+{
+    local @INC = 'no-such-directory';
+    local %INC;
+    eval { require Compress::Raw::Zlib };
+    like $@, qr/^Can't locate Compress\/Raw\/Zlib\.pm in \@INC \(you may need to install the Compress::Raw::Zlib module, from the package perl-zlib\) \(\@INC/,
+        "the package of a missing module";
+    eval { require Compress::Raw::Other };
+    like $@, qr/install the Compress::Raw::Other module\) \(\@INC/,
+        "no package for another module";
 }
 
 # Check that the "(you may need to install..) hint is included in the
