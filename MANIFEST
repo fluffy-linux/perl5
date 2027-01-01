@@ -232,6 +232,7 @@ cpan/Archive-Tar/t/03_file.t					Archive::Tar tests
 cpan/Archive-Tar/t/04_resolved_issues.t				Archive::Tar tests
 cpan/Archive-Tar/t/05_iter.t					Archive::Tar tests
 cpan/Archive-Tar/t/06_error.t					Archive::Tar tests
+cpan/Archive-Tar/t/07_missing.t					Archive::Tar without what gzip and bzip2 need
 cpan/Archive-Tar/t/08_ptargrep.t				Test file related to Archive::Tar
 cpan/Archive-Tar/t/09_roundtrip.t				Test file related to Archive::Tar
 cpan/Archive-Tar/t/10_ptar.t					Archive-Tar

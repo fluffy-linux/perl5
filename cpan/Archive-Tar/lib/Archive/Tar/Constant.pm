@@ -67,9 +67,13 @@ use constant TAR_VERSION    => "00";
 use constant LONGLINK_NAME  => '././@LongLink';
 use constant PAX_HEADER     => 'pax_global_header';
 
+                            ### why one of the three below isn't there
+our %MISSING;
+
                             ### allow ZLIB to be turned off using ENV: DEBUG only
 use constant ZLIB           => do { !$ENV{'PERL5_AT_NO_ZLIB'} and
-                                        eval { require IO::Zlib };
+                                        eval { require IO::Zlib; IO::Zlib->import };
+                                    $MISSING{gzip} = $@;
                                     $ENV{'PERL5_AT_NO_ZLIB'} || $@ ? 0 : 1
                                 };
 
@@ -77,6 +81,7 @@ use constant ZLIB           => do { !$ENV{'PERL5_AT_NO_ZLIB'} and
 use constant BZIP           => do { !$ENV{'PERL5_AT_NO_BZIP'} and
                                         eval { require IO::Uncompress::Bunzip2;
                                                require IO::Compress::Bzip2; };
+                                    $MISSING{bzip2} = $@;
                                     $ENV{'PERL5_AT_NO_BZIP'} || $@ ? 0 : 1
                                 };
 
@@ -84,6 +89,7 @@ use constant BZIP           => do { !$ENV{'PERL5_AT_NO_BZIP'} and
 use constant XZ             => do { !$ENV{'PERL5_AT_NO_XZ'} and
                                         eval { require IO::Compress::Xz;
                                                require IO::Uncompress::UnXz; };
+                                    $MISSING{xz} = $@;
                                     $ENV{'PERL5_AT_NO_XZ'} || $@ ? 0 : 1
                                 };
 

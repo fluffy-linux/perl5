@@ -72,7 +72,7 @@ if( $opts->{c} ) {
             $f->mode($f->mode & ~022); # chmod go-w
         }
     }
-    $tar->write($file, $compress);
+    $tar->write($file, $compress) or exit 1;
 } else {
     if ($file eq '-') {
         use IO::Handle;
@@ -83,7 +83,7 @@ if( $opts->{c} ) {
     ### print the files we're finding?
     my $print = $verbose || $opts->{'t'} || 0;
 
-    my $iter = Archive::Tar->iter( $file );
+    my $iter = Archive::Tar->iter( $file ) or exit 1;
 
     while( my $f = $iter->() ) {
         print $f->full_path . $/ if $print;

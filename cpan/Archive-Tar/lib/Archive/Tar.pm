@@ -8,7 +8,6 @@ package Archive::Tar;
 require 5.005_03;
 
 use Cwd;
-use IO::Zlib;
 use IO::File;
 use Carp                qw(carp croak);
 use File::Spec          ();
@@ -152,8 +151,9 @@ backwards compatibility. Archive::Tar now looks at the file
 magic to determine what class should be used to open the file
 and will transparently Do The Right Thing.
 
-Archive::Tar will warn if you try to pass a bzip2 / xz compressed file and the
-IO::Uncompress::Bunzip2 / IO::Uncompress::UnXz are not available and simply return.
+Archive::Tar will warn if you try to pass a gzip / bzip2 / xz compressed file and
+the IO::Zlib / IO::Uncompress::Bunzip2 / IO::Uncompress::UnXz are not available and
+simply return.
 
 Note that you can currently B<not> pass a C<gzip> compressed
 filehandle, which is not opened with C<IO::Zlib>, a C<bzip2> compressed
@@ -256,6 +256,21 @@ sub _get_handle {
             ### use to open the file.
             sysread( $tmp, $magic, 6 );
             close $tmp;
+        }
+
+        ### the format that the file has, or is to have. without its modules,
+        ### say so: the branches below would take it for another format
+        my $format = MODE_READ->($mode)
+                        ? ( $magic =~ XZ_MAGIC_NUM      ? 'xz'
+                          : $magic =~ BZIP_MAGIC_NUM    ? 'bzip2'
+                          : $magic =~ GZIP_MAGIC_NUM    ? 'gzip'  : '' )
+                        : ( $compress eq COMPRESS_XZ    ? 'xz'
+                          : $compress eq COMPRESS_BZIP  ? 'bzip2'
+                          : $compress                   ? 'gzip'  : '' );
+        if( $format and not { xz => XZ, bzip2 => BZIP, gzip => ZLIB }->{$format} ) {
+            my ($why) = $Archive::Tar::Constant::MISSING{$format} =~ /(.*)/;
+            $self->_error( qq[No support for $format, for '$file': $why] );
+            return;
         }
 
         ### is it xz?
