@@ -169,10 +169,10 @@ print $h <<EOF;
 #  ifdef I_NETDB
 #    include <netdb.h>
 #  endif
-#  ifdef I_CRYPT
-#    ifdef I_CRYPT
-#      include <crypt.h>
-#    endif
+/* (pp_crypt alone looks into a struct crypt_data: an extension is compiled
+ * without libcrypt's header.) */
+#  if defined(I_CRYPT) && defined(PERL_CORE)
+#    include <crypt.h>
 #  endif
 #  ifdef HAS_GETSPNAM_R
 #    ifdef I_SHADOW
