@@ -24829,6 +24829,7 @@ case " $extensions"  in
 esac
 
 : Remove libraries needed only for extensions
+: and libcrypt, which pp_crypt opens when it is called.
 : The appropriate ext/Foo/Makefile.PL will add them back in, if necessary.
 : The exception is SunOS 4.x, which needs them.
 case "${osname}X${osvers}" in
@@ -24837,7 +24838,7 @@ sunos*X4*)
     ;;
 *) case "$usedl" in
     $define|true|[yY]*)
-	    set X `echo " $libs " | sed -e 's@ -lndbm @ @' -e 's@ -lgdbm @ @' -e 's@ -lgdbm_compat @ @' -e 's@ -ldbm @ @' -e 's@ -ldb @ @'`
+	    set X `echo " $libs " | sed -e 's@ -lndbm @ @' -e 's@ -lgdbm @ @' -e 's@ -lgdbm_compat @ @' -e 's@ -ldbm @ @' -e 's@ -ldb @ @' -e 's@ -lcrypt @ @'`
 	    shift
 	    perllibs="$*"
 	    ;;

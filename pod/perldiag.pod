@@ -2183,6 +2183,11 @@ valid magic number.
 you have also specified an explicit size for the string.  See
 L<perlfunc/pack>.
 
+=item crypt() needs the library of libxcrypt: %s
+
+(F) Perl opens the library with crypt(3) in it when your program first calls
+crypt(), and couldn't.  The package libxcrypt has it.
+
 =item Declaring references is experimental
 
 (S experimental::declared_refs) This warning is emitted if you use

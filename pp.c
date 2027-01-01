@@ -32,6 +32,10 @@
 #include "reentr.h"
 #include "regcharclass.h"
 
+#ifdef HAS_CRYPT
+#  include <dlfcn.h>
+#endif
+
 /* variations on pp_null */
 
 PP(pp_stub)
@@ -4035,6 +4039,40 @@ PP(pp_chr)
 }
 
 
+#ifdef HAS_CRYPT
+
+/* Only crypt() needs libcrypt, so perl isn't linked to it but opens it here,
+ * and starts without it.  An ELF note lists it, so that what packages perl
+ * can tell; see
+ * https://uapi-group.org/specifications/specs/elf_dlopen_metadata/. */
+#  define LIBCRYPT "libcrypt.so.2"
+#  ifdef __ELF__
+#    define DLOPEN_NOTE \
+    "[{\"feature\":\"crypt\",\"description\":\"the function crypt()\"," \
+    "\"priority\":\"recommended\",\"soname\":[\"" LIBCRYPT "\"]}]"
+static const struct {
+    U32 namesz, descsz, type;
+    char name[4];
+    char desc[(sizeof DLOPEN_NOTE + 3) / 4 * 4];
+} dlopen_note
+    __attribute__((used, section(".note.dlopen"), aligned(4)))
+    = { 4, sizeof DLOPEN_NOTE, 0x407c0c0a, "FDO", DLOPEN_NOTE };
+#  endif
+
+static void *
+S_libcrypt_function(pTHX_ const char *name)
+{
+    void *lib = dlopen(LIBCRYPT, RTLD_NOW);
+    void *function = lib ? dlsym(lib, name) : NULL;
+
+    if (!function)
+        Perl_croak(aTHX_ "crypt() needs the library of libxcrypt: %s",
+                   dlerror());
+    return function;
+}
+
+#endif
+
 PP(pp_crypt)
 {
 #ifdef HAS_CRYPT
@@ -4053,24 +4091,34 @@ PP(pp_crypt)
          (void)sv_utf8_downgrade(tsv, FALSE);
          tmps = SvPV_const(tsv, len);
     }
-#  ifdef USE_ITHREADS
-#    ifdef HAS_CRYPT_R
+    const char *salt = SvPV_nolen_const(right);
+    const char *crypted;
+#  if defined(USE_ITHREADS) && defined(HAS_CRYPT_R)
+    char *(*crypt_r_ptr)(const char *, const char *, struct crypt_data *)
+        = (char *(*)(const char *, const char *, struct crypt_data *))
+            S_libcrypt_function(aTHX_ "crypt_r");
     if (!PL_reentrant_buffer->_crypt_struct_buffer) {
       /* This should be threadsafe because in ithreads there is only
        * one thread per interpreter.  If this would not be true,
        * we would need a mutex to protect this malloc. */
         PL_reentrant_buffer->_crypt_struct_buffer =
           (struct crypt_data *)safemalloc(sizeof(struct crypt_data));
-#      if defined(__GLIBC__) || defined(__EMX__)
+#    if defined(__GLIBC__) || defined(__EMX__)
         if (PL_reentrant_buffer->_crypt_struct_buffer) {
             PL_reentrant_buffer->_crypt_struct_buffer->initialized = 0;
         }
-#      endif
+#    endif
     }
-#    endif /* HAS_CRYPT_R */
-#  endif /* USE_ITHREADS */
+    crypted = crypt_r_ptr(tmps, salt,
+                          PL_reentrant_buffer->_crypt_struct_buffer);
+#  else
+    char *(*crypt_ptr)(const char *, const char *)
+        = (char *(*)(const char *, const char *))
+            S_libcrypt_function(aTHX_ "crypt");
+    crypted = crypt_ptr(tmps, salt);
+#  endif
 
-    sv_setpv(TARG, PerlProc_crypt(tmps, SvPV_nolen_const(right)));
+    sv_setpv(TARG, crypted);
 
     SvUTF8_off(TARG);
     SvSETMAGIC(TARG);
