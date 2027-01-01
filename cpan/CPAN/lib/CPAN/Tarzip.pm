@@ -36,6 +36,12 @@ CPAN shell prompt to register it as external program.
         }
     } else {
         $me->{UNGZIPPRG} = _my_which("gzip");
+        if (!$me->{UNGZIPPRG} && $file =~ /\.(?:gz|tgz)$/i && !_zlib_ok()) {
+            $CPAN::Frontend->mydie(qq{
+CPAN.pm needs Compress::Zlib (from the package perl-zlib) or the external
+program gzip in order to handle '$file'.
+});
+        }
     }
     $me->{TARPRG} = _my_which("tar") || _my_which("gtar");
     bless $me, $class;
